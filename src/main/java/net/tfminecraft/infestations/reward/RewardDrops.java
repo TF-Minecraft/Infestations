@@ -22,6 +22,7 @@ import net.tfminecraft.infestations.Infestations;
 import net.tfminecraft.infestations.Messages;
 import net.tfminecraft.infestations.infestation.Infestation;
 import net.tfminecraft.tlibs.TLibs;
+import net.tfminecraft.tlibs.feedback.MessageType;
 
 /**
  * Pays rewards.yml loot for ambient kills and cleared lures.
@@ -34,7 +35,6 @@ public final class RewardDrops {
     static final int MAX_PIECES = 3;
     /** Most ambient rolls one player's lure payout makes. */
     static final int MAX_LURE_ROLLS = 10_000;
-    static final String LURE_REWARD_FALLBACK = "{prefix}#c9a44aThe lure bursts open. Your spoils are marked for you.";
 
     static Random random = new Random();
     static RewardRoller roller = new RewardRoller(random);
@@ -100,7 +100,7 @@ public final class RewardDrops {
                 continue;
             }
             burst(player.getUniqueId(), location, items);
-            player.sendMessage(Messages.getOrDefault("lure-reward", LURE_REWARD_FALLBACK));
+            Messages.send(player, "lure-reward", MessageType.REWARD);
         }
     }
 

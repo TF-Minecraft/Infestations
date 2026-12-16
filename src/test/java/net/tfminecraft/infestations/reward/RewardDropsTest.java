@@ -35,6 +35,7 @@ import org.mockbukkit.mockbukkit.MockBukkit;
 import net.tfminecraft.infestations.Infestations;
 import net.tfminecraft.infestations.InfestationsTestState;
 import net.tfminecraft.infestations.Messages;
+import net.tfminecraft.infestations.RecordedMessages;
 import net.tfminecraft.infestations.infestation.Infestation;
 import net.tfminecraft.infestations.infestation.Severity;
 import net.tfminecraft.infestations.reward.RewardTable.Entry;
@@ -76,8 +77,7 @@ class RewardDropsTest {
             case "boom" -> throw new IllegalStateException("no MMOItems");
             default -> null;
         });
-        MockedStatic<Messages> messages = scoped(mockStatic(Messages.class));
-        messages.when(() -> Messages.getOrDefault(anyString(), anyString())).thenAnswer(i -> i.getArgument(0));
+        scoped(mockStatic(Messages.class, RecordedMessages::answer));
 
         zones = scoped(mockStatic(PermadeathZones.class));
         world = mock(World.class);

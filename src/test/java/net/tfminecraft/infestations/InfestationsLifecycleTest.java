@@ -110,7 +110,7 @@ class InfestationsLifecycleTest {
 
             assertEquals(managersBefore, managers.constructed().size());
             assertSame(plugin, Infestations.plugin);
-            verify(logger).severe("Infestations requires TLibs 2.3.0 or newer. Update TLibs and restart the server.");
+            verify(logger).severe("Infestations requires TLibs 2.9.0 or newer. Update TLibs and restart the server.");
             verify(plugins).disablePlugin(startup);
             verify(startup, never()).getDataFolder();
             verify(startup, never()).getResource(anyString());

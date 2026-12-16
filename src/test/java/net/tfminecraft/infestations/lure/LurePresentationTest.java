@@ -21,6 +21,7 @@ import org.mockbukkit.mockbukkit.persistence.PersistentDataContainerMock;
 
 import net.tfminecraft.infestations.Infestations;
 import net.tfminecraft.infestations.Messages;
+import net.tfminecraft.infestations.RecordedMessages;
 import net.tfminecraft.infestations.cache.Cache;
 import net.tfminecraft.infestations.infestation.*;
 import net.tfminecraft.infestations.spawn.Keys;
@@ -69,7 +70,7 @@ class LurePresentationTest {
         furnitureApi.when(InteractibleFurniture::getInstance).thenReturn(furniturePlugin);
         MockedStatic<Provinces> provinces = scoped(mockStatic(Provinces.class));
         provinces.when(() -> Provinces.at(any(Location.class))).thenReturn(1);
-        scoped(mockStatic(Messages.class, invocation -> invocation.getArgument(0)));
+        scoped(mockStatic(Messages.class, RecordedMessages::answer));
         world = mock(World.class); when(world.getName()).thenReturn("world");
         bukkit.when(() -> Bukkit.getWorld("world")).thenReturn(world);
         chunk = mock(Chunk.class);
@@ -189,9 +190,9 @@ class LurePresentationTest {
         verify(display).setInvulnerable(true); verify(display).setPersistent(true); verify(display).setGravity(false);
         verify(display).setBillboard(Display.Billboard.CENTER); verify(display).setShadowed(true);
         assertEquals(1, Keys.displayProvince(display.getPersistentDataContainer()));
-        verify(display).setText("hologram-joining");
+        verify(display).text(argThat(shows("Lure - join ")));
         state.setPhase(LurePhase.ACTIVE); LureHologram.tick(state); assertEquals(1, spawned.size());
-        verify(display).setText("hologram-remaining");
+        verify(display).text(argThat(shows("Remaining: ")));
     }
 
     @Test void hologramFindSkipsUnrelatedEntitiesAndReplacesDeadMatchingDisplay() {
@@ -200,8 +201,8 @@ class LurePresentationTest {
         when(dead.isDead()).thenReturn(true);
         nearby.addAll(List.of(mock(Entity.class), untagged, wrongProvince, dead));
         LureHologram.tick(state); assertEquals(1, spawned.size());
-        verify(untagged, never()).setText(anyString()); verify(wrongProvince, never()).setText(anyString());
-        verify(spawned.getFirst()).setText("hologram-joining");
+        verify(untagged, never()).text(any()); verify(wrongProvince, never()).text(any());
+        verify(spawned.getFirst()).text(argThat(shows("Lure - join ")));
         LureHologram.remove(state); verify(dead).remove();
         nearby.clear(); LureHologram.remove(state);
     }
@@ -213,5 +214,10 @@ class LurePresentationTest {
         LureHologram.removeOrphans(chunk);
         verify(missing).remove(); verify(idle).remove();
         verify(active, never()).remove(); verify(untagged, never()).remove();
+    }
+
+    private static org.mockito.ArgumentMatcher<net.kyori.adventure.text.Component> shows(String start) {
+        return text -> net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                .serialize(text).startsWith(start);
     }
 }

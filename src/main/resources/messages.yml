@@ -1,43 +1,55 @@
-prefix: "#8a6a3c[Infestations] "
-no-permission: "{prefix}#c45c5cYou cannot do that."
-reload-ok: "{prefix}#7dba7aConfigs reloaded."
-reload-fail: "{prefix}#c45c5cReload failed. Check console."
-usage: "{prefix}#d4c9ae/infestation <reload|set|clear|list>"
-unknown-subcommand: "{prefix}#c45c5cUnknown subcommand."
-player-only: "{prefix}#c45c5cPlayers only for that argument."
-unknown-group: "{prefix}#c45c5cUnknown group: #d4c9ae{group}"
-unknown-severity: "{prefix}#c45c5cUnknown severity: #d4c9ae{severity}"
-unknown-province: "{prefix}#c45c5cNot a valid land province."
-skip-terrain: "{prefix}#c45c5cThat province cannot be infested."
-wrong-terrain: "{prefix}#c45c5c{group} can only infest: #d4c9ae{terrains}"
-already-infested: "{prefix}#c45c5cProvince {id} already has an infestation."
-not-infested: "{prefix}#c45c5cProvince {id} has no infestation."
-set-ok: "{prefix}#7dba7aInfestation set on province {id}: #d4c9ae{group} {severity}"
-clear-ok: "{prefix}#7dba7aCleared infestation on province {id}."
-list-empty: "{prefix}#d4c9aeNo infestations."
-list-line: "#d4c9ae{id} - {group} {severity}{lure}"
-list-lure-suffix: " #c45c5c[lure]"
-no-infestation-here: "{prefix}#c45c5cThere is no infestation here. The lure does nothing."
-lure-already: "{prefix}#c45c5cA lure is already placed in this province."
-lure-needs-sky: "{prefix}#c45c5cThe lure needs open sky above it. Monsters cannot reach it here."
-lure-near-installation: "{prefix}#c45c5cA lure cannot be set this close to a fort, port, airport or train station."
-lure-placed: "{prefix}#c9a44aA lure is activating. Leave the province or right-click the lure to join."
-lure-join: "{prefix}#7dba7aYou joined the lure. Leave the province and you take damage until you run #d4c9ae/lure leave#7dba7a."
-lure-outside: "{prefix}#c45c5cYou left the lure's province. Run #d4c9ae/lure leave #c45c5cto stop taking damage."
-lure-outside-bar: "#c45c5cRun /lure leave to stop taking damage."
-lure-left: "{prefix}#d4c9aeYou left the lure."
-lure-not-in: "{prefix}#c45c5cYou are not in a lure."
-lure-usage: "{prefix}#d4c9ae/lure leave"
-lure-already-joined: "{prefix}#d4c9aeYou are already in the lure."
-lure-spent: "{prefix}#c45c5cYou already died in or left this lure. You cannot rejoin it."
-lure-highlight: "{prefix}#d4c9ae{count} creatures remain. The lure marks them for 10 seconds."
-lure-activating-bar: "#c9a44aLure activating: {seconds}s - leave or right-click to join"
-lure-leave-or-join: "{prefix}#c9a44aA lure is activating. Leave or right-click the lure to commit."
-lure-nonjoiner: "{prefix}#c45c5cLeave this province. The lure has started without you."
-lure-nonjoiner-bar: "#c45c5cLeave this province. The lure has started without you."
-lure-victory: "{prefix}#7dba7aThe infestation is cleared."
-lure-reward: "{prefix}#c9a44aThe lure bursts open. Your spoils are marked for you."
-lure-fail: "{prefix}#c45c5cThe lure failed. The infestation remains."
-hologram-joining: "#c9a44aLure - join {seconds}s"
-hologram-remaining: "#c45c5cRemaining: #f0e6d0{remaining}"
-character-required: "{prefix}#c45c5cYour character must be ready before joining a lure."
+# Every text the plugin shows. A server changes one by putting its key in plugins/Infestations/messages.yml.
+# A text can also be a section with type, text, channel, sound and prefix. Set a text to "" to stop sending it.
+# Colours, types and the tags below come from plugins/TLibs/message-style.yml.
+
+# /infestation, staff only.
+no-permission: { text: "You cannot do that.", sound: none }
+reload-ok: "Configs reloaded."
+reload-fail: "<error>Reload failed.</error> Check the console."
+usage: "<accent>/infestation <reload|set|clear|list>"
+unknown-subcommand: "Unknown subcommand."
+player-only: "Only players can do that."
+unknown-group: "Unknown group: <val>{group}"
+unknown-severity: "Unknown severity: <val>{severity}"
+unknown-province: "Not a valid land province."
+skip-terrain: "That province cannot be infested."
+wrong-terrain: "<val>{group}</val> can only infest: <val>{terrains}"
+already-infested: "Province <val>{id}</val> already has an infestation."
+not-infested: "Province <val>{id}</val> has no infestation."
+set-ok: "Infestation set on province <val>{id}</val>: <val>{group}</val>, {severity}"
+clear-ok: "Cleared the infestation on province <val>{id}</val>."
+list-empty: "No infestations."
+list-line: "<bullet><val>{id}</val> <sep>-</sep> {group}, {severity}{lure}"
+list-lure-suffix: " <warning>[lure]"
+
+# Placing and joining a lure. Refusals stay in chat while a lure runs, because its countdown uses the action bar.
+no-infestation-here: "<denied>No infestation here</denied><bar><text>The lure does nothing"
+lure-already: { text: "A lure is already placed in this province.", sound: none }
+lure-needs-sky: { text: "The lure needs open sky above it. Monsters cannot reach it here.", sound: none }
+lure-near-installation: { text: "A lure cannot be set this close to a fort, port, airport or train station.", sound: none }
+character-required: { text: "Your character must be ready before joining a lure.", sound: none }
+lure-placed: "A lure is activating. Leave the province or right-click the lure to join."
+lure-leave-or-join: "A lure is activating. Leave or right-click the lure to commit."
+lure-join: "You joined the lure. <text>Leave the province and you take damage until you run <accent>/lure leave</accent>."
+lure-already-joined: "You are already in the lure."
+lure-spent: { text: "You already died in or left this lure. You cannot rejoin it.", sound: none }
+
+# /lure leave
+lure-usage: "<accent>/lure leave"
+lure-left: "You left the lure."
+lure-not-in: { text: "You are not in a lure.", sound: none }
+
+# While a lure runs. The -bar texts are shown on the action bar every second.
+lure-activating-bar: "<waiting>Lure activating in</waiting> <val>{seconds}s</val><bar>Leave or right-click it to join"
+lure-outside: "You left the lure's province. Run <accent>/lure leave</accent> to stop taking damage."
+lure-outside-bar: "<danger>Taking damage</danger><bar>Run <accent>/lure leave</accent> to stop it"
+lure-nonjoiner: "Leave this province. The lure has started without you."
+lure-nonjoiner-bar: "<danger>Leave this province</danger><bar>The lure has started without you"
+lure-highlight: "<val>{count}</val> creatures remain. The lure marks them for 10 seconds."
+lure-victory: "The infestation is cleared."
+lure-reward: "The lure bursts open. <text>Your spoils are marked for you."
+lure-fail: { text: "The lure failed. The infestation remains.", sound: none }
+
+# Floats above the lure.
+hologram-joining: "<accent>Lure</accent> <sep>-</sep> join <val>{seconds}s"
+hologram-remaining: "Remaining: <val>{remaining}"

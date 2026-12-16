@@ -4,6 +4,7 @@ import net.tfminecraft.infestations.*;
 import net.tfminecraft.infestations.infestation.*;
 import net.tfminecraft.infestations.loader.GroupLoader;
 import net.tfminecraft.infestations.utils.Provinces;
+import net.tfminecraft.tlibs.feedback.MessageType;
 import org.bukkit.command.*;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.*;
@@ -35,7 +36,7 @@ class CommandManagerTest {
         lure = mock(Command.class);
         when(command.getName()).thenReturn("infestation");
         when(lure.getName()).thenReturn("lure");
-        messages = mockStatic(Messages.class, call -> call.getArgument(0));
+        messages = mockStatic(Messages.class, RecordedMessages::answer);
         provinces = mockStatic(Provinces.class);
         groups = mockStatic(GroupLoader.class);
     }
@@ -111,7 +112,7 @@ class CommandManagerTest {
         when(second.getPhase()).thenReturn(LurePhase.values()[1]);
         when(manager.all()).thenReturn(List.of(first, second));
         run(console, "list"); verify(console, times(2)).sendMessage("list-line");
-        messages.verify(() -> Messages.get("list-lure-suffix"));
+        messages.verify(() -> Messages.get("list-lure-suffix", MessageType.LIST));
         assertTrue(commands.onCommand(console, lure, "lure", new String[0]));
         assertTrue(commands.onCommand(console, lure, "lure", new String[]{"bad"}));
         assertTrue(commands.onCommand(console, lure, "lure", new String[]{"leave"}));
