@@ -33,8 +33,9 @@ public class Infestations extends JavaPlugin {
     public void onEnable() {
         try {
             net.tfminecraft.tlibs.character.Characters.available();
+            Messages.load(this);
         } catch (LinkageError error) {
-            getLogger().severe("Infestations requires TLibs 2.3.0 or newer. Update TLibs and restart the server.");
+            getLogger().severe("Infestations requires TLibs 2.9.0 or newer. Update TLibs and restart the server.");
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
@@ -81,6 +82,7 @@ public class Infestations extends JavaPlugin {
 
     public boolean reloadAll() {
         boolean ok = loadConfigs();
+        Messages.reload();
         if (infestationManager != null) {
             infestationManager.reloadFromDisk();
         }
@@ -90,7 +92,6 @@ public class Infestations extends JavaPlugin {
     private boolean loadConfigs() {
         boolean ok = true;
         ok &= configLoader.loadSafe(new File(getDataFolder(), "config.yml"));
-        Messages.load(new File(getDataFolder(), "messages.yml"));
         ok &= groupLoader.loadSafe(new File(getDataFolder(), "groups.yml"));
         ok &= net.tfminecraft.infestations.reward.RewardConfig.loadSafe(new File(getDataFolder(), "rewards.yml"));
         ok &= WildlifeConfig.loadSafe(new File(getDataFolder(), "wildlife.yml"));
@@ -115,9 +116,6 @@ public class Infestations extends JavaPlugin {
     }
 
     private void createFolders() {
-        if (!getDataFolder().exists()) {
-            getDataFolder().mkdir();
-        }
         mkdir("Data");
         mkdir("MapAPI");
         mkdir("logs");
@@ -133,7 +131,6 @@ public class Infestations extends JavaPlugin {
     private void createConfigs() {
         String[] defaultFiles = {
             "config.yml",
-            "messages.yml",
             "groups.yml",
             "rewards.yml",
             "wildlife.yml"

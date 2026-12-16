@@ -39,6 +39,7 @@ import io.lumine.mythic.core.mobs.ActiveMob;
 import io.lumine.mythic.bukkit.utils.serialize.Optl;
 import net.tfminecraft.infestations.Infestations;
 import net.tfminecraft.infestations.Messages;
+import net.tfminecraft.infestations.RecordedMessages;
 import net.tfminecraft.infestations.cache.Cache;
 import net.tfminecraft.infestations.database.InfestationDatabase;
 import net.tfminecraft.infestations.loader.GroupLoader;
@@ -139,7 +140,7 @@ class InfestationManagerTest {
         furniture = scoped(mockStatic(LureFurniture.class));
         hologram = scoped(mockStatic(LureHologram.class));
         log = scoped(mockStatic(SpawnLog.class));
-        scoped(mockStatic(Messages.class, invocation -> invocation.getArgument(0)));
+        scoped(mockStatic(Messages.class, RecordedMessages::answer));
         MockedStatic<Keys> keys = scoped(mockStatic(Keys.class));
         keys.when(() -> Keys.infestationId(any(PersistentDataContainer.class)))
                 .thenAnswer(i -> tags.get(i.getArgument(0)));
@@ -246,7 +247,6 @@ class InfestationManagerTest {
         when(result.getGameMode()).thenReturn(GameMode.SURVIVAL);
         when(result.getWorld()).thenReturn(world);
         when(result.getLocation()).thenReturn(new Location(world, 5, 64, 5));
-        when(result.spigot()).thenReturn(mock(Player.Spigot.class));
         when(result.getHealth()).thenReturn(20.0);
         players.add(result); online.put(id, result); provinces.put(result, province);
         return result;
@@ -588,12 +588,12 @@ class InfestationManagerTest {
         when(spectator.getGameMode()).thenReturn(GameMode.SPECTATOR);
         active.getCommitted().add(joined.getUniqueId());
         atTick(1); call("warnJoining", active); call("warnNonJoiners", active);
-        verifyNoInteractions(joined.spigot());
+        verify(joined, never()).sendMessage(anyString());
         atTick(100); call("warnJoining", active);
-        verify(joined).sendMessage("lure-leave-or-join");
+        verify(joined).sendMessage("lure-leave-or-join"); verify(joined).sendMessage("lure-activating-bar");
         verify(elsewhere, never()).sendMessage("lure-leave-or-join");
         active.setPhase(LurePhase.ACTIVE); call("warnNonJoiners", active);
-        verify(stranger).damage(2.0); verify(stranger).sendMessage("lure-nonjoiner");
+        verify(stranger).damage(2.0); verify(stranger).sendMessage("lure-nonjoiner"); verify(stranger).sendMessage("lure-nonjoiner-bar");
         verify(joined, never()).damage(anyDouble()); verify(creative, never()).damage(anyDouble());
         verify(spectator, never()).damage(anyDouble()); verify(elsewhere, never()).damage(anyDouble());
         atTick(20); call("warnJoining", active); call("warnNonJoiners", active);
@@ -611,7 +611,7 @@ class InfestationManagerTest {
         active.getCommitted().add(UUID.randomUUID());
         atTick(1); call("tickOutsideCommitted", active); verify(outside, never()).damage(anyDouble());
         atTick(100); call("tickOutsideCommitted", active);
-        verify(outside).damage(2.0); verify(outside).sendMessage("lure-outside");
+        verify(outside).damage(2.0); verify(outside).sendMessage("lure-outside"); verify(outside).sendMessage("lure-outside-bar");
         for (Player p : List.of(inside, creative, spectator, dead, offline)) verify(p, never()).damage(anyDouble());
         atTick(20); call("tickOutsideCommitted", active); verify(outside, times(2)).damage(2.0);
         active.setPhase(LurePhase.NONE); call("tickOutsideCommitted", active);

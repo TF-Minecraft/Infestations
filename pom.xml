@@ -18,7 +18,7 @@
         <argLine></argLine>
         <interactiblefurniture.version>0.2.1</interactiblefurniture.version>
         <simplefactions.version>3.0.2</simplefactions.version>
-        <tlibs.version>2.3.0</tlibs.version>
+        <tlibs.version>2.9.0</tlibs.version>
     </properties>
 
     <dependencies>

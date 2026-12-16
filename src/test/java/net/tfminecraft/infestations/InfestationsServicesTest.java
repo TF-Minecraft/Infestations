@@ -56,23 +56,6 @@ class InfestationsServicesTest {
         when(Infestations.plugin.getDataFolder()).thenReturn(directory.toFile());
     }
     @AfterEach void teardown() throws Exception { state.close(); MockBukkit.unmock(); }
-    @Test void messagesLoadPrefixPlaceholdersColorsAndRecoverFromBadFiles() throws Exception {
-        var field = Messages.class.getDeclaredField("config"); field.setAccessible(true); field.set(null,null);
-        assertEquals("missing", Messages.getRaw("missing"));
-        assertEquals("hello", Messages.get("hello"));
-        assertEquals("", Messages.get(null));
-        assertEquals("§cfallback", Messages.getOrDefault("missing", "{prefix}&cfallback"));
-        Path file = Files.writeString(directory.resolve("messages.yml"), "prefix: '&a[Infestations] '\ngreet: '{prefix}Hello {who}{blank}'\n");
-        Messages.load(file.toFile());
-        assertEquals("§a[Infestations] Hello Ryan", Messages.get("greet", "who", "Ryan", "blank", null, "unpaired"));
-        assertEquals("missing", Messages.getRaw("missing"));
-        assertEquals("§a[Infestations] fallback", Messages.getOrDefault("missing", "{prefix}fallback"));
-        assertEquals("§a[Infestations] Hello {who}{blank}", Messages.getOrDefault("greet", "fallback"));
-        Files.writeString(file, "invalid: [bad"); Messages.load(file.toFile());
-        assertEquals("missing", Messages.get("missing"));
-        Messages.load(directory.resolve("absent").toFile());
-        verify(logger, times(2)).severe(contains("Failed to load messages"));
-    }
     @Test void sharedCharacterLookupsRequireReadySessionsAndVerifyHistoricalOwnership() {
         Player player = MockBukkit.getMock().addPlayer();
         UUID alice = UUID.fromString("ABCDEF00-0000-0000-0000-000000000001");

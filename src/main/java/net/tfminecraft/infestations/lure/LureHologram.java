@@ -14,6 +14,9 @@ import net.tfminecraft.infestations.cache.Cache;
 import net.tfminecraft.infestations.infestation.Infestation;
 import net.tfminecraft.infestations.infestation.LurePhase;
 import net.tfminecraft.infestations.spawn.Keys;
+import net.tfminecraft.tlibs.feedback.Arg;
+import net.tfminecraft.tlibs.feedback.Message;
+import net.tfminecraft.tlibs.feedback.MessageType;
 
 public final class LureHologram {
 
@@ -44,7 +47,7 @@ public final class LureHologram {
             display = spawn(block, infestation.getProvinceId());
         }
         if (display != null) {
-            display.setText(text(infestation));
+            display.text(text(infestation).component());
         }
     }
 
@@ -112,10 +115,10 @@ public final class LureHologram {
         return block.getLocation().clone().add(0.5, 1.6, 0.5);
     }
 
-    private static String text(Infestation infestation) {
+    private static Message text(Infestation infestation) {
         if (infestation.getPhase() == LurePhase.JOINING) {
-            return Messages.get("hologram-joining", "seconds", String.valueOf(infestation.joinSecondsLeft()));
+            return Messages.get("hologram-joining", MessageType.INFO, Arg.text("seconds", infestation.joinSecondsLeft()));
         }
-        return Messages.get("hologram-remaining", "remaining", String.valueOf(infestation.getLureRemaining()));
+        return Messages.get("hologram-remaining", MessageType.INFO, Arg.text("remaining", infestation.getLureRemaining()));
     }
 }

@@ -20,6 +20,8 @@ import net.tfminecraft.infestations.infestation.Severity;
 import net.tfminecraft.infestations.loader.GroupLoader;
 import net.tfminecraft.infestations.utils.Provinces;
 import net.tfminecraft.simplefactions.SimpleFactions;
+import net.tfminecraft.tlibs.feedback.Arg;
+import net.tfminecraft.tlibs.feedback.MessageType;
 
 public final class CommandManager implements CommandExecutor, TabCompleter {
 
@@ -33,52 +35,52 @@ public final class CommandManager implements CommandExecutor, TabCompleter {
         if (args.length == 0) {
             if (!sender.hasPermission("infestations.admin")
                     && !sender.hasPermission("infestations.admin.reload")) {
-                sender.sendMessage(Messages.get("no-permission"));
+                Messages.send(sender, "no-permission", MessageType.ERROR);
                 return true;
             }
-            sender.sendMessage(Messages.get("usage"));
+            Messages.send(sender, "usage", MessageType.STAFF);
             return true;
         }
         if (args[0].equalsIgnoreCase("reload")) {
             if (!sender.hasPermission("infestations.admin.reload")) {
-                sender.sendMessage(Messages.get("no-permission"));
+                Messages.send(sender, "no-permission", MessageType.ERROR);
                 return true;
             }
             boolean ok = Infestations.plugin.reloadAll();
-            sender.sendMessage(Messages.get(ok ? "reload-ok" : "reload-fail"));
+            Messages.send(sender, ok ? "reload-ok" : "reload-fail", MessageType.STAFF);
             return true;
         }
         if (!sender.hasPermission("infestations.admin")) {
-            sender.sendMessage(Messages.get("no-permission"));
+            Messages.send(sender, "no-permission", MessageType.ERROR);
             return true;
         }
         switch (args[0].toLowerCase(Locale.ROOT)) {
             case "set" -> handleSet(sender, args);
             case "clear" -> handleClear(sender, args);
             case "list" -> handleList(sender);
-            default -> sender.sendMessage(Messages.get("unknown-subcommand"));
+            default -> Messages.send(sender, "unknown-subcommand", MessageType.STAFF);
         }
         return true;
     }
 
     private boolean handleLure(CommandSender sender, String[] args) {
         if (args.length != 1 || !args[0].equalsIgnoreCase("leave")) {
-            sender.sendMessage(Messages.get("lure-usage"));
+            Messages.send(sender, "lure-usage", MessageType.USAGE);
             return true;
         }
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(Messages.get("player-only"));
+            Messages.send(sender, "player-only", MessageType.STAFF);
             return true;
         }
         if (!Infestations.plugin.getInfestationManager().leaveLure(player)) {
-            player.sendMessage(Messages.get("lure-not-in"));
+            Messages.send(player, "lure-not-in", MessageType.ERROR);
         }
         return true;
     }
 
     private void handleSet(CommandSender sender, String[] args) {
         if (args.length < 4) {
-            sender.sendMessage(Messages.get("usage"));
+            Messages.send(sender, "usage", MessageType.STAFF);
             return;
         }
         Integer provinceId = resolveProvince(sender, args[1]);
@@ -86,39 +88,40 @@ public final class CommandManager implements CommandExecutor, TabCompleter {
             return;
         }
         if (!Provinces.validLand(provinceId)) {
-            sender.sendMessage(Messages.get(
-                    provinceId > 0 && Provinces.skipTerrain(provinceId) ? "skip-terrain" : "unknown-province"));
+            Messages.send(sender, provinceId > 0 && Provinces.skipTerrain(provinceId) ? "skip-terrain" : "unknown-province",
+                    MessageType.STAFF);
             return;
         }
         if (GroupLoader.get(args[2]) == null) {
-            sender.sendMessage(Messages.get("unknown-group", "group", args[2]));
+            Messages.send(sender, "unknown-group", MessageType.STAFF, Arg.text("group", args[2]));
             return;
         }
         if (!GroupLoader.allowsTerrain(args[2], provinceId)) {
-            sender.sendMessage(Messages.get("wrong-terrain",
-                    "group", GroupLoader.displayName(args[2]),
-                    "terrains", GroupLoader.terrainList(args[2])));
+            Messages.send(sender, "wrong-terrain", MessageType.STAFF,
+                    Arg.trusted("group", GroupLoader.displayName(args[2])),
+                    Arg.text("terrains", GroupLoader.terrainList(args[2])));
             return;
         }
         Severity severity = Severity.fromString(args[3]);
         if (severity == null) {
-            sender.sendMessage(Messages.get("unknown-severity", "severity", args[3]));
+            Messages.send(sender, "unknown-severity", MessageType.STAFF, Arg.text("severity", args[3]));
             return;
         }
         var manager = Infestations.plugin.getInfestationManager();
         if (manager.get(provinceId) != null) {
-            sender.sendMessage(Messages.get("already-infested", "id", String.valueOf(provinceId)));
+            Messages.send(sender, "already-infested", MessageType.STAFF, Arg.text("id", provinceId));
             return;
         }
         manager.set(provinceId, args[2].toLowerCase(Locale.ROOT), severity);
-        sender.sendMessage(Messages.get("set-ok", "id", String.valueOf(provinceId),
-                "group", GroupLoader.displayName(args[2]),
-                "severity", severity.display()));
+        Messages.send(sender, "set-ok", MessageType.STAFF,
+                Arg.text("id", provinceId),
+                Arg.trusted("group", GroupLoader.displayName(args[2])),
+                Arg.text("severity", severity.display()));
     }
 
     private void handleClear(CommandSender sender, String[] args) {
         if (args.length < 2) {
-            sender.sendMessage(Messages.get("usage"));
+            Messages.send(sender, "usage", MessageType.STAFF);
             return;
         }
         Integer provinceId = resolveProvince(sender, args[1]);
@@ -127,39 +130,41 @@ public final class CommandManager implements CommandExecutor, TabCompleter {
         }
         var manager = Infestations.plugin.getInfestationManager();
         if (manager.get(provinceId) == null) {
-            sender.sendMessage(Messages.get("not-infested", "id", String.valueOf(provinceId)));
+            Messages.send(sender, "not-infested", MessageType.STAFF, Arg.text("id", provinceId));
             return;
         }
         manager.clear(provinceId, false);
-        sender.sendMessage(Messages.get("clear-ok", "id", String.valueOf(provinceId)));
+        Messages.send(sender, "clear-ok", MessageType.STAFF, Arg.text("id", provinceId));
     }
 
     private void handleList(CommandSender sender) {
         var all = Infestations.plugin.getInfestationManager().all();
         if (!all.iterator().hasNext()) {
-            sender.sendMessage(Messages.get("list-empty"));
+            Messages.send(sender, "list-empty", MessageType.STAFF);
             return;
         }
         for (Infestation infestation : all) {
-            String lure = infestation.getPhase() != LurePhase.NONE ? Messages.get("list-lure-suffix") : "";
-            sender.sendMessage(Messages.get("list-line",
-                    "id", String.valueOf(infestation.getProvinceId()),
-                    "group", GroupLoader.displayName(infestation.getGroupId()),
-                    "severity", infestation.getSeverity().display(),
-                    "lure", lure));
+            Arg lure = infestation.getPhase() != LurePhase.NONE
+                    ? Arg.component("lure", Messages.get("list-lure-suffix", MessageType.LIST).component())
+                    : Arg.text("lure", "");
+            Messages.send(sender, "list-line", MessageType.LIST,
+                    Arg.text("id", infestation.getProvinceId()),
+                    Arg.trusted("group", GroupLoader.displayName(infestation.getGroupId())),
+                    Arg.text("severity", infestation.getSeverity().display()),
+                    lure);
         }
     }
 
     private Integer resolveProvince(CommandSender sender, String token) {
         if ("here".equalsIgnoreCase(token)) {
             if (!(sender instanceof Player player)) {
-                sender.sendMessage(Messages.get("player-only"));
+                Messages.send(sender, "player-only", MessageType.STAFF);
                 return null;
             }
             int id = Provinces.at(player);
             if (!Provinces.validLand(id)) {
-                sender.sendMessage(Messages.get(
-                        id > 0 && Provinces.skipTerrain(id) ? "skip-terrain" : "unknown-province"));
+                Messages.send(sender, id > 0 && Provinces.skipTerrain(id) ? "skip-terrain" : "unknown-province",
+                    MessageType.STAFF);
                 return null;
             }
             return id;
@@ -167,7 +172,7 @@ public final class CommandManager implements CommandExecutor, TabCompleter {
         try {
             return Integer.parseInt(token);
         } catch (NumberFormatException ex) {
-            sender.sendMessage(Messages.get("unknown-province"));
+            Messages.send(sender, "unknown-province", MessageType.STAFF);
             return null;
         }
     }

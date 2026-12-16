@@ -48,8 +48,6 @@ import org.bukkit.scheduler.BukkitTask;
 
 import io.lumine.mythic.bukkit.events.MythicMobSpawnEvent;
 import io.lumine.mythic.core.mobs.ActiveMob;
-import net.md_5.bungee.api.ChatMessageType;
-import net.md_5.bungee.api.chat.TextComponent;
 
 import net.tfminecraft.simplefactions.events.PlayerProvinceEnterEvent;
 import net.tfminecraft.simplefactions.events.PlayerProvinceLeaveEvent;
@@ -59,6 +57,8 @@ import net.tfminecraft.tlibs.character.CharacterDeathEvent;
 import net.tfminecraft.tlibs.character.CharacterRef;
 import net.tfminecraft.tlibs.character.CharacterSessionEndEvent;
 import net.tfminecraft.tlibs.character.CharacterSessionStartEvent;
+import net.tfminecraft.tlibs.feedback.Arg;
+import net.tfminecraft.tlibs.feedback.MessageType;
 import net.tfminecraft.infestations.Infestations;
 import net.tfminecraft.infestations.Messages;
 import net.tfminecraft.infestations.cache.Cache;
@@ -608,14 +608,13 @@ public final class InfestationManager implements Listener, AmbientSpawnService.C
         if (tick % 20 != 0) {
             return;
         }
-        String bar = Messages.get("lure-activating-bar", "seconds", String.valueOf(infestation.joinSecondsLeft()));
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (Provinces.at(player) != infestation.getProvinceId()) {
                 continue;
             }
-            actionBar(player, bar);
+            Messages.send(player, "lure-activating-bar", MessageType.PROGRESS, Arg.text("seconds", infestation.joinSecondsLeft()));
             if (tick % 100 == 0) {
-                player.sendMessage(Messages.get("lure-leave-or-join"));
+                Messages.send(player, "lure-leave-or-join", MessageType.WARNING);
             }
         }
     }
@@ -624,7 +623,6 @@ public final class InfestationManager implements Listener, AmbientSpawnService.C
         if (tick % 20 != 0) {
             return;
         }
-        String bar = Messages.get("lure-nonjoiner-bar");
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR) {
                 continue;
@@ -636,10 +634,10 @@ public final class InfestationManager implements Listener, AmbientSpawnService.C
                     || (usesCharacters() && Characters.session(player) == null)) {
                 continue;
             }
-            actionBar(player, bar);
+            Messages.send(player, "lure-nonjoiner-bar", MessageType.PROGRESS);
             player.damage(Cache.deserterDamage);
             if (tick % 100 == 0) {
-                player.sendMessage(Messages.get("lure-nonjoiner"));
+                Messages.send(player, "lure-nonjoiner", MessageType.WARNING);
             }
         }
     }
@@ -648,7 +646,6 @@ public final class InfestationManager implements Listener, AmbientSpawnService.C
         if (tick % 20 != 0 || infestation.getPhase() == LurePhase.NONE) {
             return;
         }
-        String bar = Messages.get("lure-outside-bar");
         for (UUID id : List.copyOf(infestation.getCommitted())) {
             Player player = Bukkit.getPlayer(id);
             if (player == null || !player.isOnline() || player.isDead()) {
@@ -660,10 +657,10 @@ public final class InfestationManager implements Listener, AmbientSpawnService.C
             if (Provinces.within(player, infestation.getProvinceId()) || notAnswerable(infestation, player)) {
                 continue;
             }
-            actionBar(player, bar);
+            Messages.send(player, "lure-outside-bar", MessageType.PROGRESS);
             player.damage(Cache.deserterDamage);
             if (tick % 100 == 0) {
-                player.sendMessage(Messages.get("lure-outside"));
+                Messages.send(player, "lure-outside", MessageType.WARNING);
             }
         }
     }
@@ -681,7 +678,7 @@ public final class InfestationManager implements Listener, AmbientSpawnService.C
                 continue;
             }
             if (!found) {
-                player.sendMessage(Messages.get("lure-left"));
+                Messages.send(player, "lure-left", MessageType.INFO);
             }
             found = true;
             boolean inProvince = Provinces.within(player, infestation.getProvinceId());
@@ -698,7 +695,7 @@ public final class InfestationManager implements Listener, AmbientSpawnService.C
             if (infestation.getPhase() != LurePhase.NONE && !hasLivingOrGrace(infestation)) {
                 failLure(infestation);
                 if (!inProvince) {
-                    player.sendMessage(Messages.get("lure-fail"));
+                    Messages.send(player, "lure-fail", MessageType.ERROR);
                 }
             }
         }
@@ -819,7 +816,7 @@ public final class InfestationManager implements Listener, AmbientSpawnService.C
         }
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (Provinces.within(player, provinceId) || committed.contains(player.getUniqueId())) {
-                player.sendMessage(Messages.get("lure-fail"));
+                Messages.send(player, "lure-fail", MessageType.ERROR);
             }
         }
     }
@@ -855,7 +852,7 @@ public final class InfestationManager implements Listener, AmbientSpawnService.C
         RewardDrops.lureVictory(infestation, loc, rewardable(infestation));
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (Provinces.within(player, provinceId)) {
-                player.sendMessage(Messages.get("lure-victory"));
+                Messages.send(player, "lure-victory", MessageType.SUCCESS);
             }
         }
         byProvince.remove(provinceId);
@@ -902,7 +899,7 @@ public final class InfestationManager implements Listener, AmbientSpawnService.C
             if (tick != lastLureHighlightTick || lastLureHighlightProvince != infestation.getProvinceId()) {
                 lastLureHighlightTick = tick;
                 lastLureHighlightProvince = infestation.getProvinceId();
-                player.sendMessage(Messages.get("lure-highlight", "count", String.valueOf(count)));
+                Messages.send(player, "lure-highlight", MessageType.INFO, Arg.text("count", count));
             }
             if (!infestation.isCommitted(player.getUniqueId())) {
                 tryJoin(player, infestation);
@@ -940,8 +937,7 @@ public final class InfestationManager implements Listener, AmbientSpawnService.C
 
     private boolean readyToJoin(Player player) {
         if (usesCharacters() && Characters.session(player) == null) {
-            player.sendMessage(Messages.getOrDefault("character-required",
-                    "{prefix}#c45c5cYour character must be ready before joining a lure."));
+            Messages.send(player, "character-required", MessageType.ERROR);
             return false;
         }
         return true;
@@ -955,12 +951,11 @@ public final class InfestationManager implements Listener, AmbientSpawnService.C
             return;
         }
         if (infestation.isCommitted(player.getUniqueId())) {
-            player.sendMessage(Messages.get("lure-already-joined"));
+            Messages.send(player, "lure-already-joined", MessageType.INFO);
             return;
         }
         if (infestation.getFallen().contains(player.getUniqueId())) {
-            player.sendMessage(Messages.getOrDefault("lure-spent",
-                    "{prefix}#c45c5cYou already died in or left this lure. You cannot rejoin it."));
+            Messages.send(player, "lure-spent", MessageType.ERROR);
             return;
         }
         infestation.getCommitted().add(player.getUniqueId());
@@ -978,7 +973,7 @@ public final class InfestationManager implements Listener, AmbientSpawnService.C
         } else {
             infestation.getJoinCharacter().remove(player.getUniqueId());
         }
-        player.sendMessage(Messages.get("lure-join"));
+        Messages.send(player, "lure-join", MessageType.SUCCESS);
         save();
     }
 
@@ -1035,24 +1030,22 @@ public final class InfestationManager implements Listener, AmbientSpawnService.C
         if (infestation == null || !Provinces.validLand(provinceId)) {
             event.setCancelled(true);
             if (player != null) {
-                player.sendMessage(Messages.get("no-infestation-here"));
+                Messages.send(player, "no-infestation-here", MessageType.DENIED);
             }
             return;
         }
         String refusal = null;
         if (infestation.hasLure()) {
-            refusal = Messages.get("lure-already");
+            refusal = "lure-already";
         } else if (!SpawnPlanner.openSky(loc)) {
-            refusal = Messages.getOrDefault("lure-needs-sky",
-                    "{prefix}#c45c5cThe lure needs open sky above it. Monsters cannot reach it here.");
+            refusal = "lure-needs-sky";
         } else if (!SpawnPlanner.outsideInstallations(loc)) {
-            refusal = Messages.getOrDefault("lure-near-installation",
-                    "{prefix}#c45c5cA lure cannot be set this close to a fort, port, airport or train station.");
+            refusal = "lure-near-installation";
         }
         if (refusal != null) {
             event.setCancelled(true);
             if (player != null) {
-                player.sendMessage(refusal);
+                Messages.send(player, refusal, MessageType.ERROR);
             }
         }
     }
@@ -1081,7 +1074,7 @@ public final class InfestationManager implements Listener, AmbientSpawnService.C
                 continue;
             }
             if (Provinces.at(other) == provinceId) {
-                other.sendMessage(Messages.get("lure-placed"));
+                Messages.send(other, "lure-placed", MessageType.WARNING);
             }
         }
         save();
@@ -1490,18 +1483,18 @@ public final class InfestationManager implements Listener, AmbientSpawnService.C
         if (Provinces.within(player, infestation.getProvinceId())) {
             return;
         }
-        player.sendMessage(Messages.get("lure-outside"));
+        Messages.send(player, "lure-outside", MessageType.WARNING);
     }
 
     @EventHandler
     public void onEnterProvince(PlayerProvinceEnterEvent event) {
         Infestation infestation = get(event.getProvinceId());
         if (infestation != null && infestation.getPhase() == LurePhase.JOINING) {
-            event.getPlayer().sendMessage(Messages.get("lure-leave-or-join"));
+            Messages.send(event.getPlayer(), "lure-leave-or-join", MessageType.WARNING);
         }
         if (infestation != null && infestation.getPhase() == LurePhase.ACTIVE
                 && !infestation.isCommitted(event.getPlayer().getUniqueId())) {
-            event.getPlayer().sendMessage(Messages.get("lure-nonjoiner"));
+            Messages.send(event.getPlayer(), "lure-nonjoiner", MessageType.WARNING);
         }
     }
 
@@ -1555,9 +1548,5 @@ public final class InfestationManager implements Listener, AmbientSpawnService.C
             }
         }
         return false;
-    }
-
-    private static void actionBar(Player player, String message) {
-        player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(message));
     }
 }
