@@ -185,6 +185,7 @@ class InfestationManagerTest {
         groups.when(() -> GroupLoader.tune(anyString(), any())).thenReturn(GroupTune.defaults(Severity.MILD));
         groups.when(() -> GroupLoader.allowsY(anyString(), anyInt())).thenReturn(true);
         groups.when(() -> GroupLoader.allowsTerrain(anyString(), anyInt())).thenReturn(true);
+        groups.when(() -> GroupLoader.containsMob(eq("zombies"), eq("parasitic_worm"))).thenReturn(true);
         provinceApi.when(() -> Provinces.at(any(Player.class))).thenAnswer(i -> provinces.getOrDefault(i.getArgument(0), -2));
         provinceApi.when(() -> Provinces.at(any(Location.class))).thenReturn(1);
         provinceApi.when(() -> Provinces.within(any(Player.class), anyInt())).thenAnswer(i -> {
@@ -1406,6 +1407,7 @@ class InfestationManagerTest {
         LivingEntity parent = mob(1, Keys.KIND_LURE); EntityDeathEvent death = mock(EntityDeathEvent.class);
         when(death.getEntity()).thenReturn(parent); manager.onDeath(death);
         LivingEntity child = mob(null, null);
+        when(activeMob.getMobType()).thenReturn("parasitic_worm");
         doReturn(Optl.of(parent.getUniqueId())).when(activeMob).getParentUUID();
         when(activeMob.getEntity().getBukkitEntity()).thenReturn(child);
         manager.onMythicSpawn(spawn); runLater();
@@ -1425,6 +1427,7 @@ class InfestationManagerTest {
         LivingEntity parent = mob(1, Keys.KIND_AMBIENT); EntityDeathEvent death = mock(EntityDeathEvent.class);
         when(death.getEntity()).thenReturn(parent); manager.onDeath(death);
         ActiveMob activeMob = mock(ActiveMob.class, RETURNS_DEEP_STUBS);
+        when(activeMob.getMobType()).thenReturn("parasitic_worm");
         LivingEntity child = mob(null, null); when(activeMob.getEntity().getBukkitEntity()).thenReturn(child);
         when(activeMob.getParentUUID()).thenReturn(Optl.empty()); call("adoptSummon", activeMob);
         assertEquals(0, state.getAmbientAlive());
@@ -1530,6 +1533,7 @@ class InfestationManagerTest {
         EntityDeathEvent death = mock(EntityDeathEvent.class); when(death.getEntity()).thenReturn(parent);
         manager.onDeath(death);
         ActiveMob child = mock(ActiveMob.class, RETURNS_DEEP_STUBS); LivingEntity living = mob(null, null);
+        when(child.getMobType()).thenReturn("parasitic_worm");
         doReturn(Optl.of(parent.getUniqueId())).when(child).getParentUUID();
         when(child.getEntity().getBukkitEntity()).thenReturn(living);
         call("adoptSummon", child); assertFalse(tags.containsKey(living.getPersistentDataContainer()));
@@ -1540,6 +1544,61 @@ class InfestationManagerTest {
         call("adoptSummon", child); assertEquals(1, state.getAmbientAlive());
         tags.remove(living.getPersistentDataContainer()); manager.clear(1, false);
         call("adoptSummon", child); assertFalse(tags.containsKey(living.getPersistentDataContainer()));
+    }
+
+    @Test void nonGroupAndInvulnerableDeathSummonsAreIgnored() {
+        Infestation lureState = lure(1, LurePhase.ACTIVE);
+        LivingEntity lureParent = mob(1, Keys.KIND_LURE);
+        EntityDeathEvent lureDeath = mock(EntityDeathEvent.class);
+        when(lureDeath.getEntity()).thenReturn(lureParent);
+        manager.onDeath(lureDeath);
+        assertEquals(19, lureState.getLureRemaining());
+
+        ActiveMob vfx = mock(ActiveMob.class, RETURNS_DEEP_STUBS);
+        LivingEntity vfxEntity = mob(null, null);
+        when(vfx.getMobType()).thenReturn("vfx_dSkeleton_Wizard_em_death");
+        doReturn(Optl.of(lureParent.getUniqueId())).when(vfx).getParentUUID();
+        when(vfx.getEntity().getBukkitEntity()).thenReturn(vfxEntity);
+        call("adoptSummon", vfx);
+        assertFalse(tags.containsKey(vfxEntity.getPersistentDataContainer()));
+        assertEquals(0, lureState.getEnemiesAlive());
+        assertEquals(19, lureState.getLureRemaining());
+
+        ActiveMob invulnerableLure = mock(ActiveMob.class, RETURNS_DEEP_STUBS);
+        LivingEntity invulnLureEntity = mob(null, null);
+        when(invulnLureEntity.isInvulnerable()).thenReturn(true);
+        when(invulnerableLure.getMobType()).thenReturn("parasitic_worm");
+        doReturn(Optl.of(lureParent.getUniqueId())).when(invulnerableLure).getParentUUID();
+        when(invulnerableLure.getEntity().getBukkitEntity()).thenReturn(invulnLureEntity);
+        call("adoptSummon", invulnerableLure);
+        assertFalse(tags.containsKey(invulnLureEntity.getPersistentDataContainer()));
+        assertEquals(0, lureState.getEnemiesAlive());
+        assertEquals(19, lureState.getLureRemaining());
+
+        Infestation ambientState = infestation(2);
+        LivingEntity ambientParent = mob(2, Keys.KIND_AMBIENT);
+        EntityDeathEvent ambientDeath = mock(EntityDeathEvent.class);
+        when(ambientDeath.getEntity()).thenReturn(ambientParent);
+        manager.onDeath(ambientDeath);
+
+        ActiveMob ambientVfx = mock(ActiveMob.class, RETURNS_DEEP_STUBS);
+        LivingEntity ambientVfxEntity = mob(null, null);
+        when(ambientVfx.getMobType()).thenReturn("vfx_dSkeleton_Wizard_em_death");
+        doReturn(Optl.of(ambientParent.getUniqueId())).when(ambientVfx).getParentUUID();
+        when(ambientVfx.getEntity().getBukkitEntity()).thenReturn(ambientVfxEntity);
+        call("adoptSummon", ambientVfx);
+        assertFalse(tags.containsKey(ambientVfxEntity.getPersistentDataContainer()));
+        assertEquals(0, ambientState.getAmbientAlive());
+
+        ActiveMob invulnerableAmbient = mock(ActiveMob.class, RETURNS_DEEP_STUBS);
+        LivingEntity invulnAmbientEntity = mob(null, null);
+        when(invulnAmbientEntity.isInvulnerable()).thenReturn(true);
+        when(invulnerableAmbient.getMobType()).thenReturn("parasitic_worm");
+        doReturn(Optl.of(ambientParent.getUniqueId())).when(invulnerableAmbient).getParentUUID();
+        when(invulnerableAmbient.getEntity().getBukkitEntity()).thenReturn(invulnAmbientEntity);
+        call("adoptSummon", invulnerableAmbient);
+        assertFalse(tags.containsKey(invulnAmbientEntity.getPersistentDataContainer()));
+        assertEquals(0, ambientState.getAmbientAlive());
     }
 
     @Test void breakingMismatchedFurnitureRemovesOnlyTheOrphan() {

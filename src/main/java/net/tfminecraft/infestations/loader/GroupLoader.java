@@ -231,6 +231,22 @@ public final class GroupLoader implements LoaderInterface {
         return Collections.unmodifiableSet(GROUPS.keySet());
     }
 
+    public static boolean containsMob(String groupId, String mobId) {
+        if (groupId == null || mobId == null) {
+            return false;
+        }
+        MobGroup group = get(groupId);
+        if (group == null) {
+            return false;
+        }
+        for (WeightedMob mob : group.mobs()) {
+            if (mobId.equalsIgnoreCase(mob.id())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static String pickMobId(String groupId) {
         MobGroup group = get(groupId);
         if (group == null || group.mobs().isEmpty()) {
