@@ -1236,11 +1236,15 @@ public final class InfestationManager implements Listener, AmbientSpawnService.C
         if (death == null || mob.getEntity() == null) {
             return;
         }
-        if (!(mob.getEntity().getBukkitEntity() instanceof LivingEntity living) || living.isDead()) {
+        if (!(mob.getEntity().getBukkitEntity() instanceof LivingEntity living)
+                || living.isDead() || living.isInvulnerable()) {
             return;
         }
         Infestation infestation = get(death.provinceId());
         if (infestation == null || Keys.infestationId(living.getPersistentDataContainer()) != null) {
+            return;
+        }
+        if (!GroupLoader.containsMob(infestation.getGroupId(), mob.getMobType())) {
             return;
         }
         if (infestation.getPhase() == LurePhase.ACTIVE && Keys.KIND_LURE.equals(death.kind())) {

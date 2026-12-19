@@ -307,7 +307,13 @@ class LoadersTest {
         assertFalse(GroupLoader.blockedByNight("missing", null));
         assertEquals("any land", GroupLoader.terrainList("missing"));
         assertNull(GroupLoader.pickMobId("missing"));
-        loader.load(file("groups: {valid: {mobs: [{id: mob}]}}"));
+        assertFalse(GroupLoader.containsMob(null, "mob"));
+        assertFalse(GroupLoader.containsMob("missing", "mob"));
+        loader.load(file("groups: {valid: {mobs: [{id: parasitic_worm}]}}"));
+        assertTrue(GroupLoader.containsMob("valid", "parasitic_worm"));
+        assertTrue(GroupLoader.containsMob("VALID", "PARASITIC_WORM"));
+        assertFalse(GroupLoader.containsMob("valid", "vfx_dSkeleton_Wizard_em_death"));
+        assertFalse(GroupLoader.containsMob("valid", null));
         assertFalse(loader.loadSafe(folder.resolve("missing.yml").toFile()));
         assertFalse(loader.loadSafe(file("broken: [")));
         assertNotNull(GroupLoader.get("valid"));
